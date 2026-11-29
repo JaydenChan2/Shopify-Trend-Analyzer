@@ -6,9 +6,9 @@ A Shopify app (v0) that watches Wikipedia pageviews for a store's products and,
 six weeks into a surge, labels the trend **likely sustained** or **likely spike**,
 with a confidence and the reasons behind the call.
 
-![30-second tour: the landing page, Discover's top 5 rising products, a June 2017 replay where the fidget spinner is called a likely spike and faded, and its trend panel with the reasons behind the call](docs/demo.gif)
+[![Watch the Spike or Stay demo on YouTube](docs/video-thumbnail.jpg)](https://www.youtube.com/watch?v=DMhymmXm3L0)
 
-*30-second tour ([full-quality video](docs/spike-or-stay-demo.mp4)). The 2017 replay was in the training data, so it shows how the app works, not how accurate it is.*
+*[Watch the demo on YouTube](https://www.youtube.com/watch?v=DMhymmXm3L0), or see a [30-second silent tour](docs/demo.gif) ([MP4](docs/spike-or-stay-demo.mp4)). Replays of 2017 trends were in the training data, so they show how the app works, not how accurate it is.*
 
 **Live demo:** https://spike-or-stay-ecsk.onrender.com (connected to a Shopify dev store)
 
