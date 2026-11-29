@@ -7,6 +7,10 @@ data (Wikipedia pageviews) and labels each product's trend as **likely sustained
 or **likely spike**. Each label comes with a confidence and a plain-English reason,
 not just a verdict.
 
+![30-second tour: the landing page, Discover's top 5 rising products, a June 2017 replay where the fidget spinner is called a likely spike and faded, and its trend panel with the reasons behind the call](docs/demo.gif)
+
+*30-second tour of the live site. The 2017 replay is a trend the model was trained on, so it shows how the app works, not how accurate it is.*
+
 **Live demo:** https://spike-or-stay-ecsk.onrender.com, connected to a Shopify dev
 store of trend products. Today's view is mostly quiet (none of them is surging this
 week), so try a replay, which reruns the app as if it were that date. Each replayed
@@ -33,12 +37,6 @@ small, so the evidence is promising, not conclusive.
 > Scope: the app only detects *abrupt* surges (a 3x jump that holds for two
 > weeks). Gradual trends never trigger that, so they show as "No surge detected".
 > They aren't covered by v0.
-
-| Fad: fidget spinner, `?as_of=2017-06-12` | Lasting: air fryer, `?as_of=2017-12-31` |
-|---|---|
-| ![Replay on 2017-06-12: fidget spinner labelled Likely spike](docs/replay-2017-06-12-fidget-spinner.png) | ![Replay on 2017-12-31: air fryer labelled Likely sustained](docs/replay-2017-12-31-air-fryer.png) |
-
-*Replays of trends the model was trained on (in-sample), so they show the pipeline, not accuracy.*
 
 ---
 
