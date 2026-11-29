@@ -145,6 +145,7 @@
     <div class="actions">
       <%= link_to "Open the dashboard", dashboard_path, class: "btn btn-primary" %>
       <%= link_to "Air fryer replay", dashboard_path(as_of: "2017-12-31"), class: "btn btn-outline" %>
+      <%= link_to ApplicationHelper::REPO_URL, class: "btn btn-outline", rel: "noopener", target: "_blank" do %><%= ApplicationHelper::GITHUB_ICON %> View the code<% end %>
     </div>
   </section>
 </main>

@@ -136,6 +136,8 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--raised); b
 .nav-shop { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .theme-toggle, .menu-toggle { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; color: var(--ink); cursor: pointer; }
 .theme-toggle:hover, .menu-toggle:hover { background: var(--raised); }
+.icon-link { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px; border: 1px solid var(--border-strong); color: var(--muted); text-decoration: none; transition: color 0.15s, background 0.15s; }
+.icon-link:hover { color: var(--ink); background: var(--raised); }
 .theme-toggle[aria-pressed="true"] .icon-moon, .theme-toggle[aria-pressed="false"] .icon-sun { display: none; }
 .menu-toggle { display: none; width: 44px; height: 44px; }
 .menu-toggle .menu-x, .menu-toggle[aria-expanded="true"] .menu-bars { display: none; }
@@ -460,7 +462,7 @@ form { margin: 0; }
   .menu-toggle { display: inline-grid; }
   /* Touch screens: links and controls at least 44px tall, by padding, not font size */
   .card-open, details.fix summary, details.group summary, .steady-list a, .mapping a, .footer-col a, .banner a, .link-button, .data-table a { display: inline-flex; align-items: center; min-height: 44px; }
-  .theme-toggle { width: 44px; height: 44px; }
+  .theme-toggle, .icon-link { width: 44px; height: 44px; }
   .btn, .btn-sm { min-height: 44px; }
   .two-col { grid-template-columns: 1fr; gap: 28px; }
   .steps, .caveats { grid-template-columns: 1fr; }
@@ -483,7 +485,7 @@ form { margin: 0; }
 @media (max-width: 560px) {
   .wrap { padding: 0 18px; }
   .nav-inner { padding: 0 16px; gap: 12px; }
-  .nav-status, .nav-replay, .nav-cta { display: none; }
+  .nav-status, .nav-replay, .nav-cta, .nav-github { display: none; }
   .opening { padding-top: 56px; }
   .section { padding-top: 64px; }
   .closing { padding-top: 80px; padding-bottom: 72px; }

@@ -97,4 +97,14 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
       scripts.each { |script| assert_equal nonce, script["nonce"] }
     end
   end
+
+  test "the GitHub repo is linked from the nav, mobile menu, footer and landing page" do
+    get root_path
+    repo = ApplicationHelper::REPO_URL
+    assert_select ".nav-actions a.nav-github[href=?][aria-label]", repo
+    assert_select "#site-menu a[href=?]", repo
+    assert_select "footer a[href=?]", repo
+    assert_select ".closing a[href=?]", repo, text: /View the code/
+    assert_select "a[href=?][target=_blank][rel~=noopener]", repo, minimum: 4
+  end
 end
