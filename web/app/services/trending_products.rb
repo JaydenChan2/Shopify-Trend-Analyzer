@@ -18,6 +18,8 @@
 # Limitation: only the top 1,000 a day are visible, so a product needs roughly
 # 10,000+ views a day to be found. Smaller surges need the product to be in a store.
 class TrendingProducts
+  include InParallel
+
   CANDIDATES = 1000
   LOOKBACK_WEEKS = 4
   TOP_N = 5
@@ -86,18 +88,10 @@ class TrendingProducts
     totals.reject { |title, _| title.match?(NON_ARTICLE) }.max_by(CANDIDATES, &:last).map(&:first)
   end
 
-  # Network waits (Wikipedia lists, pageview series), PARALLEL at a time, results in order.
-  def in_parallel(items, &block)
-    items.each_slice(WikimediaHttp::PARALLEL).flat_map do |group|
-      group.map { |item| Thread.new { block.call(item) } }.map(&:value)
-    end
-  end
-
   # { "Canonical title" => ["toy", ...] } for candidates Wikidata calls products.
   def products(titles)
     items = @wikipedia.wikidata_items(titles) # title => [canonical, qid]
     kinds = @wikidata.product_kinds(items.values.map(&:last))
     items.values.uniq.filter_map { |canonical, qid| [canonical, kinds[qid]] if kinds[qid] }.to_h
   end
-
 end

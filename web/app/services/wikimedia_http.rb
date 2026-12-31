@@ -6,17 +6,9 @@ module WikimediaHttp
   MAX_RETRIES = 3 # on HTTP 429 (rate limited, like backtest/wiki.py) and 502-504 (Wikidata's query service is often busy)
   RETRY_CODES = %w[429 502 503 504].freeze
 
-  PARALLEL = 4 # Wikidata's query service allows 5 concurrent queries per client
+  include InParallel
 
   private
-
-  # Runs the block on each batch, PARALLEL at a time (the calls are just network
-  # waits), and returns the results in order. Errors are re-raised in the caller.
-  def in_parallel(batches, &block)
-    batches.each_slice(PARALLEL).flat_map do |group|
-      group.map { |batch| Thread.new { block.call(batch) } }.map(&:value)
-    end
-  end
 
   def get(uri, allow_404: false, accept: nil, read_timeout: 20)
     attempt = 0
