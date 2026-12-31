@@ -19,6 +19,13 @@ class DashboardRowsTest < ActiveSupport::TestCase
     assert_equal 1, wiki.series_requests.size
   end
 
+  test "rows with an error aren't cached: the next view tries Wikipedia again" do
+    broken = FakeWikipedia.new
+    def broken.weekly_views(*, **) = raise(WikipediaClient::Error, "HTTP 503")
+    assert_equal ["HTTP 503"], fetch(broken).map(&:error)
+    assert_equal [nil], fetch(FakeWikipedia.new).map(&:error)
+  end
+
   test "new products or overrides mean fresh rows, never stale ones" do
     wiki = FakeWikipedia.new
     fetch(wiki)
