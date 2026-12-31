@@ -22,7 +22,7 @@ class WikipediaClient
       uri = URI(SEARCH_API)
       uri.query = URI.encode_www_form(action: "query", list: "search", srsearch: term, srlimit: 1,
                                       srnamespace: 0, srprop: "redirecttitle", format: "json")
-      hit = JSON.parse(get(uri).body).dig("query", "search", 0)
+      hit = parse_json(get(uri)).dig("query", "search", 0)
       hit && { title: hit["title"], redirect_from: hit["redirecttitle"].presence }
     end
   end
@@ -33,7 +33,7 @@ class WikipediaClient
     Rails.cache.fetch(["wiki-resolve-v1", title], expires_in: 7.days) do
       uri = URI(SEARCH_API)
       uri.query = URI.encode_www_form(action: "query", titles: title, redirects: 1, format: "json")
-      query = JSON.parse(get(uri).body).fetch("query")
+      query = parse_json(get(uri)).fetch("query")
       page = query.fetch("pages").values.first
       next nil if page.key?("missing") || page.key?("invalid")
 
@@ -49,7 +49,7 @@ class WikipediaClient
       response = get(URI("#{TOP_API}/#{date.strftime('%Y/%m/%d')}"), allow_404: true)
       next [] if response.code == "404" # day not published yet
 
-      JSON.parse(response.body).dig("items", 0, "articles").to_a.map { |a| [a["article"].tr("_", " "), a["views"]] }
+      parse_json(response).dig("items", 0, "articles").to_a.map { |a| [a["article"].tr("_", " "), a["views"]] }
     end
   end
 
@@ -61,7 +61,7 @@ class WikipediaClient
         uri = URI(SEARCH_API)
         uri.query = URI.encode_www_form(action: "query", prop: "pageprops", ppprop: "wikibase_item", redirects: 1,
                                         titles: batch.join("|"), format: "json", formatversion: 2)
-        query = JSON.parse(get(uri).body).fetch("query", {})
+        query = parse_json(get(uri)).fetch("query", {})
         renamed = (query.fetch("normalized", []) + query.fetch("redirects", [])).to_h { |r| [r["from"], r["to"]] }
         items = query.fetch("pages", []).to_h { |p| [p["title"], p.dig("pageprops", "wikibase_item")] }
         batch.filter_map do |title|
@@ -98,7 +98,7 @@ class WikipediaClient
       response = get(uri, allow_404: true)
       next({}) if response.code == "404" # no views recorded at all
 
-      JSON.parse(response.body).fetch("items").to_h do |item|
+      parse_json(response).fetch("items").to_h do |item|
         [Date.strptime(item["timestamp"][0, 8], "%Y%m%d"), item["views"]]
       end
     end

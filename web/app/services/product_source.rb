@@ -16,7 +16,7 @@ module ProductSource
 
     client = ShopifyClient.new
     Result.new(products: client.products, mode: :shopify, shop: client.shop)
-  rescue ShopifyClient::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError => e
+  rescue ShopifyClient::Error => e
     # Credentials are set but something failed: show the error rather than silently
     # switching to demo data, which would hide a real configuration problem.
     Result.new(products: [], mode: :shopify, shop: client&.shop, error: e.message)

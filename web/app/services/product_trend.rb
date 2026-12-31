@@ -66,7 +66,7 @@ class ProductTrend
     self.class.labelled_row(@wikipedia, article, @as_of, products: products, mapping: mapping, notes: notes)
   rescue WikipediaClient::MissingContact
     raise # config problem: shown once at the top of the page, not per row
-  rescue WikipediaClient::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError => e
+  rescue WikipediaClient::Error => e
     Row.new(products: products, mapping: mapping, article: mapping.article, notes: [], error: e.message)
   end
 

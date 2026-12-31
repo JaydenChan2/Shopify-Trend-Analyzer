@@ -35,6 +35,15 @@ module WikimediaHttp
       end
       raise WikipediaClient::Error, "Wikimedia returned HTTP #{response.code} for #{uri.host}#{uri.path}"
     end
+  rescue *NetworkErrors::ALL => e
+    raise WikipediaClient::Error, "Couldn't connect to #{uri.host} (#{e.class.name.demodulize})"
+  end
+
+  # Wikimedia sometimes sends an HTML error page with a 200.
+  def parse_json(response)
+    JSON.parse(response.body)
+  rescue JSON::ParserError, TypeError
+    raise WikipediaClient::Error, "Wikimedia sent a reply that isn't JSON"
   end
 
   def user_agent

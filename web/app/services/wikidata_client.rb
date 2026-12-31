@@ -135,7 +135,7 @@ class WikidataClient
   def sparql(query)
     uri = URI(SPARQL_API)
     uri.query = URI.encode_www_form(query: query, format: "json")
-    JSON.parse(get(uri, accept: "application/sparql-results+json", read_timeout: 60).body).dig("results", "bindings")
+    parse_json(get(uri, accept: "application/sparql-results+json", read_timeout: 60)).dig("results", "bindings")
   end
 
   def qid(row, var) = row.dig(var, "value").split("/").last

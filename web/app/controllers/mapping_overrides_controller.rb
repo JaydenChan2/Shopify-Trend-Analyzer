@@ -44,7 +44,7 @@ class MappingOverridesController < ApplicationController
     back_to_table(notice: notice + visitor_note)
   rescue ActiveRecord::RecordInvalid => e
     back_to_table(alert: e.record.errors.full_messages.to_sentence)
-  rescue WikipediaClient::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError => e
+  rescue WikipediaClient::Error => e
     back_to_table(alert: "Couldn't check Wikipedia: #{e.message}")
   end
 

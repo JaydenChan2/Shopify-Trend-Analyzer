@@ -105,5 +105,7 @@ class ShopifyClient
       nil
     end
     [response.code, parsed]
+  rescue *NetworkErrors::ALL => e
+    raise Error, "Couldn't connect to #{uri.host} (#{e.class.name.demodulize})"
   end
 end

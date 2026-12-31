@@ -28,7 +28,7 @@ class DiscoverController < ApplicationController
   def load_result
     @result = DiscoverResults.fetch(@as_of, wikipedia: self.class.wikipedia_client || WikipediaClient.new,
                                             wikidata: self.class.wikidata_client || WikidataClient.new)
-  rescue WikipediaClient::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError => e
+  rescue WikipediaClient::Error => e
     @error = e.message
   end
 end

@@ -47,7 +47,7 @@ class TrendsController < ApplicationController
 
     @detail = TrendDetail.build(article, as_of: @as_of, wikipedia: wikipedia)
     render layout: !request.xhr? # the dialog fetches just the panel
-  rescue WikipediaClient::MissingContact, WikipediaClient::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError => e
+  rescue WikipediaClient::Error => e
     trend_error(:bad_gateway, "Couldn't reach Wikipedia", "#{e.message}. Try again in a minute.")
   end
 
