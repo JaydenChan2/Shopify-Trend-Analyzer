@@ -16,7 +16,7 @@ module ApplicationHelper
   # The page without replay or UI params (?as_of, ?inline), so replays point at their page.
   # /trend keeps its article, since that's what the page is about.
   def canonical_url
-    query = request.path == trend_path && params[:article].present? ? "?#{{ article: params[:article] }.to_query}" : ""
+    query = request.path == trend_path && params[:article].present? ? "?#{{ article: params[:article].to_s }.to_query}" : ""
     "#{request.base_url}#{request.path}#{query}"
   end
 

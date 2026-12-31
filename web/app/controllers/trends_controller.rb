@@ -32,7 +32,7 @@ class TrendsController < ApplicationController
   def show
     load_as_of
     article = params[:article].to_s.strip
-    @product_title = params[:product].presence || article
+    @product_title = params[:product].to_s.presence || article
     return trend_error(:bad_request, "No product picked", "This link is missing which Wikipedia article to chart.") if article.blank?
     unless WikipediaTitle.valid?(article)
       return trend_error(:bad_request, "That isn't a Wikipedia title",

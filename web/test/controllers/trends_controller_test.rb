@@ -195,6 +195,22 @@ class TrendsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".stat[data-filter=surge] .stat-number", "1"
   end
 
+  # ---------- odd URLs ----------
+
+  test "an as_of that isn't a date shows today with a note, whatever its shape" do
+    ["?as_of=soon", "?as_of=#{'2' * 200}", "?as_of[]=2017-06-12", "?as_of[a]=1"].each do |query|
+      get "/dashboard#{query}"
+      assert_response :success, query
+      assert_select ".banner.warning", /Couldn't read as_of/
+    end
+  end
+
+  test "/trend with nested parameters is a friendly 400, not a crash" do
+    get "/trend?article[a]=Matcha&product[b]=x"
+    assert_response :bad_request
+    assert_select ".error-panel"
+  end
+
   # ---------- /trend errors and limits ----------
 
   test "/trend with no article: a friendly 400 with a way back" do

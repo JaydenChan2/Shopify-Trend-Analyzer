@@ -15,7 +15,7 @@ class ApplicationController < ActionController::Base
   def parse_as_of(raw)
     return [Date.current, nil] if raw.blank?
 
-    date = Date.iso8601(raw)
+    date = Date.iso8601(raw.to_s)
     if date > Date.current
       [Date.current, "as_of can't be in the future; showing today."]
     elsif date < EARLIEST_AS_OF
@@ -23,7 +23,7 @@ class ApplicationController < ActionController::Base
     else
       [date, nil]
     end
-  rescue Date::Error
-    [Date.current, "Couldn't read as_of=#{raw} (use YYYY-MM-DD); showing today."]
+  rescue ArgumentError # Date::Error, or a string too long to be a date
+    [Date.current, "Couldn't read as_of=#{raw.to_s.truncate(40)} (use YYYY-MM-DD); showing today."]
   end
 end
