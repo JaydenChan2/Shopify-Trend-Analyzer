@@ -1,6 +1,15 @@
 require "test_helper"
 
 class PagesControllerTest < ActionDispatch::IntegrationTest
+  test "the app can be installed: the manifest is linked and names the app and its icons" do
+    get root_path
+    assert_select "link[rel=manifest][href=?]", pwa_manifest_path(format: :json)
+    get pwa_manifest_path(format: :json)
+    manifest = JSON.parse(response.body)
+    assert_equal "Spike or Stay", manifest["name"]
+    manifest["icons"].each { |icon| assert Rails.public_path.join(icon["src"].delete_prefix("/")).exist?, icon["src"] }
+  end
+
   test "landing page has the hero, real stats and routes into the app" do
     get root_path
     assert_response :success

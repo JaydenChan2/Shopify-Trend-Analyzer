@@ -24,10 +24,6 @@ Rails.application.routes.draw do
   resources :mapping_overrides, only: :create
   delete "mapping_overrides", to: "mapping_overrides#destroy"
 
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
-  # Defines the root path route ("/")
-  # root "posts#index"
+  # "Add to home screen": app/views/pwa/manifest.json.erb
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
 end
