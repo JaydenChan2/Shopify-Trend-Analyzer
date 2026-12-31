@@ -204,6 +204,17 @@ class TrendsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".stat[data-filter=surge] .stat-number", "1"
   end
 
+  test "loading cards is rate limited per visitor, the page itself isn't" do
+    30.times { get dashboard_cards_path }
+    assert_response :success
+    get dashboard_cards_path
+    assert_response :too_many_requests
+    get dashboard_path(inline: 1)
+    assert_response :too_many_requests, "the no-JS version does the same work"
+    get dashboard_path
+    assert_response :success
+  end
+
   # ---------- odd URLs ----------
 
   test "an as_of that isn't a date shows today with a note, whatever its shape" do

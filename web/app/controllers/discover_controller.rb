@@ -6,6 +6,8 @@ class DiscoverController < ApplicationController
   class_attribute :wikipedia_client, default: nil
   class_attribute :wikidata_client, default: nil
 
+  rate_limit(**FRAGMENT_LIMIT, only: %i[index results], if: -> { action_name == "results" || params[:inline].present? })
+
   def index
     load_as_of
     load_result if params[:inline].present?

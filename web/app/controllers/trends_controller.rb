@@ -7,6 +7,8 @@ class TrendsController < ApplicationController
   rate_limit to: 60, within: 1.minute, only: :show, store: RATE_LIMIT_STORE,
              with: -> { trend_error(:too_many_requests, "Slow down a little", "Too many charts in a minute. Try again shortly.") }
 
+  rate_limit(**FRAGMENT_LIMIT, only: %i[index cards], if: -> { action_name == "cards" || params[:inline].present? })
+
   # GET /dashboard              -> page shell; app.js then loads the cards from /dashboard/cards
   # GET /dashboard?inline=1     -> the whole page with cards (no-JS fallback)
   # GET /dashboard?as_of=DATE   -> replay: what the app would have said on DATE (no data after it is used)

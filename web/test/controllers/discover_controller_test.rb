@@ -4,6 +4,7 @@ class DiscoverControllerTest < ActionDispatch::IntegrationTest
   SURGE = [1000] * 40 + [5000, 6000, 7000, 7500, 7000, 6800, 6500] # onset 7 weeks before the end
 
   setup do
+    ApplicationController::RATE_LIMIT_STORE.clear
     DiscoverController.wikipedia_client = FakeWikipedia.new(
       top: ->(_date) { [["Fidget spinner", 300_000], ["M&M's", 50_000]] },
       series: { "Fidget spinner" => SURGE },
@@ -56,6 +57,17 @@ class DiscoverControllerTest < ActionDispatch::IntegrationTest
     get discover_path(inline: 1)
     assert_response :success
     assert_select ".banner.critical", /HTTP 503/
+  end
+
+  test "loading results is rate limited per visitor, the page itself isn't" do
+    30.times { get discover_results_path }
+    assert_response :success
+    get discover_results_path
+    assert_response :too_many_requests
+    get discover_path(inline: 1)
+    assert_response :too_many_requests, "the no-JS version does the same work"
+    get discover_path
+    assert_response :success
   end
 
   test "the nav links to Discover" do

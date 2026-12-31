@@ -8,6 +8,11 @@ class ApplicationController < ActionController::Base
   # working in tests (where Rails.cache is a null store).
   RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new(size: 8.megabytes)
 
+  # For the fragments app.js loads. A replay date nobody has asked for yet means dozens
+  # of Wikimedia calls, so cap them per visitor (IP). app.js shows its "Try again" button.
+  FRAGMENT_LIMIT = { to: 30, within: 1.minute, store: RATE_LIMIT_STORE, name: "fragments",
+                     with: -> { render plain: "Too many requests in a minute. Try again shortly.", status: :too_many_requests } }.freeze
+
   private
 
   # ?as_of=YYYY-MM-DD for replays (dashboard and Discover).
