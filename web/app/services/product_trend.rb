@@ -23,6 +23,10 @@ class ProductTrend
                  "Possible surge (unconfirmed)", "No surge detected", "Not enough data", "Not mapped",
                  "Not tracked"].freeze
 
+  # A failed lookup has already waited out its retries (~15s). After this many in a row
+  # Wikipedia is down, so the remaining products get the error straight away.
+  MAX_FAILURES_IN_A_ROW = 2
+
   def self.rows(products, as_of:, wikipedia: WikipediaClient.new, overrides: OverrideSet.shared)
     new(wikipedia, as_of, overrides).rows(products)
   end
@@ -40,10 +44,11 @@ class ProductTrend
     @wikipedia = wikipedia
     @as_of = as_of
     @mapper = ProductMapper.new(wikipedia: wikipedia, overrides: overrides)
+    @failures = 0
   end
 
   def rows(products)
-    mapped = products.map { |product| [product, @mapper.call(product)] }
+    mapped = products.map { |product| [product, map(product)] }
     groups = mapped.group_by { |_, m| m.article ? "article:#{m.article}" : "unmapped:#{m.term.to_s.downcase}" }
     built = groups.values.map do |pairs|
       row = build_row(pairs.map(&:first), pairs.first.last)
@@ -55,7 +60,28 @@ class ProductTrend
 
   private
 
+  # The product's mapping. If the search itself failed, an empty one that says why.
+  def map(product)
+    ask_wikipedia { @mapper.call(product) }
+  rescue WikipediaClient::MissingContact
+    raise # config problem: shown once at the top of the page, not per row
+  rescue WikipediaClient::Error => e
+    term, source = @mapper.search_term(product)
+    ProductMapper::Mapping.new(term: term, source: source, error: e.message)
+  end
+
+  def ask_wikipedia
+    raise WikipediaClient::Error, "Wikipedia isn't answering right now" if @failures >= MAX_FAILURES_IN_A_ROW
+
+    yield.tap { @failures = 0 }
+  rescue WikipediaClient::Error
+    @failures += 1
+    raise
+  end
+
   def build_row(products, mapping)
+    return Row.new(products: products, mapping: mapping, notes: [], error: mapping.error) if mapping.error
+
     if mapping.article.nil?
       label = mapping.ignored ? "Not tracked" : "Not mapped"
       return Row.new(products: products, mapping: mapping, notes: [],
@@ -63,9 +89,11 @@ class ProductTrend
     end
 
     article, notes = series_article(mapping)
-    self.class.labelled_row(@wikipedia, article, @as_of, products: products, mapping: mapping, notes: notes)
+    ask_wikipedia do
+      self.class.labelled_row(@wikipedia, article, @as_of, products: products, mapping: mapping, notes: notes)
+    end
   rescue WikipediaClient::MissingContact
-    raise # config problem: shown once at the top of the page, not per row
+    raise
   rescue WikipediaClient::Error => e
     Row.new(products: products, mapping: mapping, article: mapping.article, notes: [], error: e.message)
   end

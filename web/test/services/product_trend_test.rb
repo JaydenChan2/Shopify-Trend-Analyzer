@@ -43,6 +43,25 @@ class ProductTrendTest < ActiveSupport::TestCase
     assert_equal ["Snowboard"], wiki.series_requests, "the article's views should be fetched once"
   end
 
+  test "one failed search only costs that product its label" do
+    wiki = FakeWikipedia.new(RESULTS)
+    def wiki.search(term) = term == "Mug" ? raise(WikipediaClient::Error, "HTTP 503") : super
+    rows = ProductTrend.rows([product("Blue Mug", "Mug"), product("Board", "Snowboard")],
+                             as_of: Date.new(2026, 11, 15), wikipedia: wiki)
+    assert_equal "HTTP 503", rows.find { |r| r.mapping.term == "Mug" }.error
+    assert_equal "No surge detected", rows.find { |r| r.mapping.term == "Snowboard" }.result.label
+  end
+
+  test "when Wikipedia is down it stops asking after a few failures" do
+    wiki = FakeWikipedia.new({})
+    searches = 0
+    wiki.define_singleton_method(:search) { |_term| searches += 1; raise WikipediaClient::Error, "HTTP 503" }
+    products = (1..10).map { |i| product("Thing #{i}", "Type #{i}") }
+    rows = ProductTrend.rows(products, as_of: Date.new(2026, 11, 15), wikipedia: wiki)
+    assert_equal ProductTrend::MAX_FAILURES_IN_A_ROW, searches
+    assert_equal 10, rows.count(&:error)
+  end
+
   test "unmapped rows sort last" do
     rows = ProductTrend.rows([product("Gift Card", "giftcard"), product("Board", "Snowboard")],
                              as_of: Date.new(2026, 11, 15), wikipedia: FakeWikipedia.new(RESULTS))

@@ -11,10 +11,11 @@ class ProductMapper
 
   STOPWORDS = %w[a an and the of for with in on by to].to_set.freeze
 
-  # article is nil when unmapped; `problem` then explains why.
+  # article is nil when unmapped; `problem` then explains why. `error` is set instead when
+  # the search itself failed (ProductTrend fills it in).
   # override_scope is :shared or :session when an override decided the mapping
   # (override_id is the MappingOverride id for shared ones); ignored when it says "don't track".
-  Mapping = Struct.new(:term, :source, :article, :redirected_from, :problem, :override_scope, :override_id, :ignored,
+  Mapping = Struct.new(:term, :source, :article, :redirected_from, :problem, :override_scope, :override_id, :ignored, :error,
                        keyword_init: true)
 
   def initialize(wikipedia: WikipediaClient.new, overrides: OverrideSet.shared)
@@ -24,15 +25,14 @@ class ProductMapper
 
   # product: { title:, product_type:, tags: }
   def call(product)
-    type = product[:product_type].to_s.strip
-    term, source = type.present? ? [type, "productType"] : [search_friendly(product[:title]), "title"]
+    term, source = search_term(product)
 
     # The merchant's correction wins over everything else (search, sanity check, generic list).
     if (override = @overrides.lookup(term))
       return from_override(term, source, override)
     end
-    if source == "productType" && generic?(type)
-      return unmapped(term, source, "Product type \"#{type}\" is too generic to map to a trend.")
+    if source == "productType" && generic?(term)
+      return unmapped(term, source, "Product type \"#{term}\" is too generic to map to a trend.")
     end
 
     hit = @wikipedia.search(term)
@@ -42,6 +42,12 @@ class ProductMapper
     end
 
     Mapping.new(term: term, source: source, article: hit[:title], redirected_from: hit[:redirect_from])
+  end
+
+  # What to search for, and which field it came from: ["Air fryer", "productType"].
+  def search_term(product)
+    type = product[:product_type].to_s.strip
+    type.present? ? [type, "productType"] : [search_friendly(product[:title]), "title"]
   end
 
   private

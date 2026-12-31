@@ -178,6 +178,15 @@ class TrendsControllerTest < ActionDispatch::IntegrationTest
     assert_select "details.fix input[name=as_of][value=?]", "2017-06-12"
   end
 
+  test "a Wikipedia outage shows error cards, not a crash" do
+    broken = FakeWikipedia.new
+    def broken.search(_term) = raise(WikipediaClient::Error, "HTTP 503")
+    TrendsController.wikipedia_client = broken
+    get dashboard_cards_path
+    assert_response :success
+    assert_select ".product-card .label", text: "Error", minimum: 1
+  end
+
   # ---------- nothing surging ----------
 
   test "no surges: a callout links to the two replays instead of a bare 0 tile" do
