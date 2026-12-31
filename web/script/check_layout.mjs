@@ -8,9 +8,11 @@
 //   node script/check_layout.mjs http://127.0.0.1:3001
 //   CHROME=/path/to/chrome node script/check_layout.mjs
 //
+// Needs Node 22+ (built-in WebSocket) and Chrome, which it looks for in the usual places.
+//
 // Exits 1 if any page overflows or logs an error.
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -19,7 +21,16 @@ const WIDTHS = [320, 375, 414];
 const PAGES = ["/", "/how-it-works", "/dashboard", "/dashboard?as_of=2017-06-12", "/discover",
                "/discover?as_of=2017-06-12", "/trend?article=Fidget+spinner&product=Fidget+Spinner&as_of=2017-06-12",
                "/trend", "/does-not-exist"];
-const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME = process.env.CHROME || [
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+].find(existsSync);
+if (!CHROME || typeof WebSocket === "undefined") {
+  console.error(CHROME ? "This needs Node 22 or newer." : "Couldn't find Chrome; set CHROME to its path.");
+  process.exit(1);
+}
 const PORT = 9300 + Math.floor(Math.random() * 500);
 const SETTLE_MS = 2500; // lazy sections (cards, Discover) load after the page
 
@@ -118,7 +129,8 @@ try {
 } finally {
   chrome.kill();
   await sleep(300);
-  rmSync(profile, { recursive: true, force: true });
+  // On Windows, Chrome can hold its files for a moment after it's killed.
+  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll pages fit at 320/375/414px with no console errors.");
 process.exit(failures ? 1 : 0);
