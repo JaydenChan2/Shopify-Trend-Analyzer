@@ -85,23 +85,24 @@
     }
   });
 
-  // ---------- 3. Chart hover: crosshair, dot and tooltip ----------
+  // ---------- 3. Chart tooltip: crosshair and dot, by mouse, tap or arrow keys ----------
   function hideHover(svg) {
     $$(".hover-line, .hover-dot", svg).forEach((el) => el.setAttribute("visibility", "hidden"));
     const tip = svg.parentElement.querySelector(".chart-tooltip");
     if (tip) tip.hidden = true;
   }
 
-  document.addEventListener("pointermove", (event) => {
-    const svg = event.target instanceof Element ? event.target.closest(".chart-svg") : null;
-    $$(".chart-svg").forEach((other) => { if (other !== svg) hideHover(other); });
-    if (!svg) return;
+  // [x, y, "Week of …", views] for each week on the chart.
+  function chartPoints(svg) {
+    if (!svg.points) svg.points = JSON.parse(svg.dataset.points);
+    return svg.points;
+  }
 
-    if (!svg.points) svg.points = JSON.parse(svg.dataset.points); // [x, y, "Week of …", views]
+  function showPoint(svg, index) {
+    const point = chartPoints(svg)[index];
     const box = svg.getBoundingClientRect();
     const viewBox = svg.viewBox.baseVal;
-    const x = ((event.clientX - box.left) / box.width) * viewBox.width;
-    const point = svg.points.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best));
+    svg.pointIndex = index; // where the arrow keys carry on from
 
     const line = $(".hover-line", svg);
     const dot = $(".hover-dot", svg);
@@ -122,6 +123,35 @@
     const left = (point[0] / viewBox.width) * box.width;
     tip.style.left = Math.min(Math.max(left, 70), box.width - 70) + "px";
     tip.style.top = (point[1] / viewBox.height) * box.height + "px";
+  }
+
+  function followPointer(event) {
+    const svg = event.target instanceof Element ? event.target.closest(".chart-svg") : null;
+    $$(".chart-svg").forEach((other) => { if (other !== svg) hideHover(other); });
+    if (!svg) return;
+
+    const box = svg.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * svg.viewBox.baseVal.width;
+    const points = chartPoints(svg);
+    showPoint(svg, points.reduce((best, p, i) => (Math.abs(p[0] - x) < Math.abs(points[best][0] - x) ? i : best), 0));
+  }
+
+  document.addEventListener("pointermove", followPointer);
+  document.addEventListener("pointerdown", followPointer); // a tap on a phone doesn't move
+
+  document.addEventListener("keydown", (event) => {
+    const svg = event.target instanceof Element ? event.target.closest(".chart-svg") : null;
+    if (!svg) return;
+    const last = chartPoints(svg).length - 1;
+    const now = svg.pointIndex ?? last + 1; // the first press lands on the latest week
+    const next = { ArrowLeft: now - 1, ArrowRight: now + 1, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    showPoint(svg, Math.min(Math.max(next, 0), last));
+  });
+
+  document.addEventListener("focusout", (event) => {
+    if (event.target instanceof Element && event.target.matches(".chart-svg")) hideHover(event.target);
   });
 
   // ---------- 4. Light / dark toggle ----------

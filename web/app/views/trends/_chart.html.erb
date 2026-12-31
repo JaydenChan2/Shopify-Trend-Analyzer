@@ -1,7 +1,8 @@
-<%# SVG trend chart. Geometry from TrendChart; hover tooltip in app.js reads data-points. %>
+<%# SVG trend chart. Geometry from TrendChart; the tooltip in app.js reads data-points
+    (hover, tap, or focus the chart and use the arrow keys). The table has the same numbers. %>
 <figure class="chart">
-  <svg class="chart-svg" viewBox="0 0 <%= TrendChart::WIDTH %> <%= TrendChart::HEIGHT %>" role="img"
-       aria-label="Weekly Wikipedia views for <%= detail.article %>"
+  <svg class="chart-svg" viewBox="0 0 <%= TrendChart::WIDTH %> <%= TrendChart::HEIGHT %>" role="img" tabindex="0"
+       aria-label="Weekly Wikipedia views for <%= detail.article %>. Use the left and right arrow keys to read each week."
        data-points="<%= chart.hover_points.to_json %>">
     <defs>
       <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
@@ -39,7 +40,7 @@
     <line class="hover-line" y1="<%= TrendChart::PAD[:top] %>" y2="<%= chart.baseline_y %>" visibility="hidden"/>
     <circle class="hover-dot" r="4" visibility="hidden"/>
   </svg>
-  <div class="chart-tooltip" hidden></div>
+  <div class="chart-tooltip" aria-live="polite" hidden></div>
   <figcaption class="legend">
     <span><i class="key key-series"></i>Weekly views</span>
     <% if detail.surge_bar %><span><i class="key key-surge"></i>Surge bar (3× usual)</span><% end %>
@@ -47,3 +48,16 @@
     <% if chart.feature_window %><span><i class="key key-window"></i>6 weeks the model reads</span><% end %>
   </figcaption>
 </figure>
+<details class="chart-numbers">
+  <summary>Show the numbers ›</summary>
+  <div class="chart-numbers-scroll" tabindex="0" role="region" aria-label="Weekly views">
+    <table class="data-table">
+      <thead><tr><th scope="col">Week of</th><th scope="col">Views</th></tr></thead>
+      <tbody>
+        <% chart.indices.reverse_each do |i| %>
+          <tr><td><%= human_date(detail.mondays[i]) %><%= " (onset)" if i == detail.onset_index %></td><td><%= number_with_delimiter(detail.values[i]) %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</details>

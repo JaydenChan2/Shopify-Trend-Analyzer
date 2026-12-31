@@ -73,6 +73,15 @@ class TrendsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".explain .contrib li", 4
   end
 
+  test "the chart can take focus, and its numbers are in a table too" do
+    TrendsController.wikipedia_client = FakeWikipedia.new(series: { "Air fryer" => SURGE })
+    get trend_path(article: "Air fryer"), xhr: true
+    assert_select "svg.chart-svg[tabindex='0'][aria-label*='arrow keys']"
+    assert_select ".chart-numbers tbody tr", TrendChart::WINDOW_WEEKS
+    assert_select ".chart-numbers tbody tr:first-child td", "6,500"
+    assert_select ".chart-numbers td", /\(onset\)/, 1
+  end
+
   test "trend panel opened directly is a full page" do
     get trend_path(article: "Matcha")
     assert_response :success
