@@ -92,6 +92,21 @@ class LiveLabelTest < ActiveSupport::TestCase
     assert_match "older surge", result.reason
   end
 
+  test "slow growth has no surge, but the card says it's growing" do
+    values = (0...120).map { |i| (3000 * 1.01**i).round } # up 1% a week for two years, never 3x
+    result = LiveLabel.call(weeks(values), as_of: as_of_after(values.size))
+    assert_equal "No surge detected", result.label
+    assert_match(/Growing slowly: the last 13 weeks had 1\.\dx the views/, result.reason)
+  end
+
+  test "a yearly peak isn't slow growth, and neither is a tiny article" do
+    seasonal = (0...117).map { |i| i % 52 < 13 ? 6000 : 3000 }
+    tiny = [500] * 60 + [2500] * 60
+    [seasonal, tiny].each do |values|
+      refute_match "Growing slowly", LiveLabel.call(weeks(values), as_of: as_of_after(values.size)).reason
+    end
+  end
+
   # The key no-lookahead guarantee for ?as_of=.
   test "data after as_of cannot change the label" do
     history = BASE + [5000, 6000, 7000, 7500, 7000, 6800, 6500]

@@ -12,6 +12,13 @@ class LiveLabel
   LIVE_WINDOW_WEEKS = 10
   DATA_LAG_DAYS = 2 # Wikipedia publishes a day late; a week counts once its Sunday is 2+ days old
 
+  # Slow growth never trips the surge rule, so a quiet card says when it's happening:
+  # the last quarter's views at SLOW_GROWTH x the same weeks a year before. A year
+  # apart, so a seasonal high doesn't count. Description only: it's not a label, the
+  # model doesn't see it, and it isn't backtested.
+  GROWTH_WEEKS = 13
+  SLOW_GROWTH = 1.5
+
   Result = Struct.new(:label, :confidence, :reason, :onset_week, keyword_init: true)
 
   # Latest Sunday that's at least DATA_LAG_DAYS before as_of.
@@ -109,9 +116,21 @@ class LiveLabel
     elsif recent < floor
       not_enough_data("Only ~#{fmt_views(recent)} views/week recently; a surge needs at least " \
                       "#{fmt_views(floor)}/week to be detected.")
+    elsif (change = change_on_last_year) && change >= SLOW_GROWTH
+      no_surge("Growing slowly: the last #{GROWTH_WEEKS} weeks had #{format('%.1f', change)}x the views of the same weeks " \
+               "last year. No 3x jump, so there's no spike-or-stay call to make.")
     else
       no_surge("Steady around #{fmt_views(recent)} views/week; no 3x jump in the last #{LIVE_WINDOW_WEEKS} weeks.")
     end
+  end
+
+  # Last GROWTH_WEEKS weeks / the same weeks a year earlier, or nil if last year was below the floor.
+  def change_on_last_year
+    start = @values.length - GROWTH_WEEKS - 52
+    return nil if start.negative?
+
+    before = TrendMath.mean(@values[start, GROWTH_WEEKS])
+    TrendMath.mean(@values.last(GROWTH_WEEKS)) / before if before >= TrendMath.rules["min_weekly_views"]
   end
 
   # ---------- reasons ----------

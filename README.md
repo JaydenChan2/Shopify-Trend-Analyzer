@@ -100,7 +100,8 @@ with pandas and scikit-learn.
 - **Small sample:** 16 labelled trends; the only clean out-of-sample hindsight
   check so far is one trend (Pop Mart).
 - **Abrupt surges only:** slow, steady growth (keto, pickleball) never trips the
-  3× rule and shows as "No surge detected".
+  3× rule. It shows as "No surge detected", with a note when the last 13 weeks are at
+  least 1.5× the same weeks a year earlier. That note isn't a prediction.
 - **Interest isn't demand:** readers aren't buyers, brand articles dilute product
   interest, and news causes one-off spikes.
 - **Mapping and Discover are heuristics:** a product can match the wrong article,
@@ -111,5 +112,5 @@ with pandas and scikit-learn.
 ## Next steps
 
 Tie labels to sales via order webhooks, add a seasonality signal, collect more
-labelled trends (the main thing the accuracy estimate needs), add a detector for
-gradual growth, and embed the app in Shopify admin.
+labelled trends (the main thing the accuracy estimate needs), backtest the slow
+growth note, and embed the app in Shopify admin.
