@@ -52,7 +52,7 @@
     </div>
   </section>
 
-  <%# Computed from backtest/results/step_d_predictions.csv (BacktestStats); McNemar p from step_d_results.md. %>
+  <%# Computed from backtest/results/step_d_predictions.csv (BacktestStats). %>
   <section class="section section-soft" id="results">
     <div class="wrap narrow prose">
       <p class="eyebrow">Backtest</p>
@@ -78,7 +78,7 @@
       </div>
       <div class="callouts">
         <div class="callout"><strong>The good</strong><p>The model beats both baselines in all four analyses, and the learned weights make sense: sharp, jumpy early weeks point to a spike.</p></div>
-        <div class="callout"><strong>The caveat</strong><p>Against "still rising in week 6" in the primary analysis, <% model_k, = BacktestStats.score(:a, :logreg) %><% naive_k, = BacktestStats.score(:a, :naive) %>the model wins by <%= model_k - naive_k %> trends (<%= model_k %> vs <%= naive_k %>). An exploratory McNemar test gives p = 0.69: we can't tell them apart yet.</p></div>
+        <div class="callout"><strong>The caveat</strong><p>Against "still rising in week 6" in the primary analysis, <% model_k, = BacktestStats.score(:a, :logreg) %><% naive_k, = BacktestStats.score(:a, :naive) %>the model wins by <%= model_k - naive_k %> trends (<%= model_k %> vs <%= naive_k %>). An exploratory McNemar test gives p = <%= BacktestStats.mcnemar_p(:a, :logreg, :naive).round(2) %>: we can't tell them apart yet.</p></div>
       </div>
       <p class="fineprint">The majority baseline's 0% is a leave-one-out artifact on balanced data: removing a trend always makes its own class the minority. Chance is 50%.</p>
     </div>

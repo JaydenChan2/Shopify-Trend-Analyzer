@@ -48,6 +48,17 @@ module BacktestStats
     [center - half, center + half]
   end
 
+  # Exact two-sided McNemar test: can we tell two models apart on the same trends?
+  # Same as backtest.py (mcnemar_p). Exploratory: not in the pre-registration.
+  def mcnemar_p(analysis, first, second)
+    right = by_analysis.fetch(analysis.to_s).map { |row| [first, second].map { |m| row[m.to_s] == row["label"] } }
+    only_first = right.count([true, false])
+    only_second = right.count([false, true])
+    n = only_first + only_second
+    tail = (0..[only_first, only_second].min).sum { |k| (n - k + 1..n).reduce(1, :*) / (1..k).reduce(1, :*) }
+    [1.0, 2.0 * tail / 2**n].min
+  end
+
   def by_analysis
     @by_analysis ||= CSV.read(PREDICTIONS_CSV, headers: true).group_by { |row| row["analysis"] }
   end

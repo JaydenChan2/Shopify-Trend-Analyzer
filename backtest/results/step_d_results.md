@@ -12,6 +12,8 @@ n = 16 trends (8 sustained, 8 spike)
 | naive | 0.62 (10/16) | 0.39–0.82 | 0.62 | 0.62 | 0.62 | 0.62 | [[5, 3], [3, 5]] |
 | logreg | 0.75 (12/16) | 0.51–0.90 | 0.70 | 0.88 | 0.83 | 0.62 | [[7, 1], [3, 5]] |
 
+Model vs "still rising", exact McNemar p = 0.69 (exploratory, not pre-registered).
+
 ## (b) Excluding created_mid_trend rows (3x, 2-week)
 
 n = 6 trends (2 sustained, 4 spike)  **— too small to interpret (amendment 2)**
@@ -21,6 +23,8 @@ n = 6 trends (2 sustained, 4 spike)  **— too small to interpret (amendment 2)*
 | majority | 0.67 (4/6) | 0.30–0.90 | n/a | 0.00 | 0.67 | 1.00 | [[0, 2], [0, 4]] |
 | naive | 0.50 (3/6) | 0.19–0.81 | 0.33 | 0.50 | 0.67 | 0.50 | [[1, 1], [2, 2]] |
 | logreg | 0.83 (5/6) | 0.44–0.97 | 1.00 | 0.50 | 0.80 | 1.00 | [[1, 1], [0, 4]] |
+
+Model vs "still rising", exact McNemar p = 0.50 (exploratory, not pre-registered).
 
 ## (c) Robustness: 2x multiplier (2-week confirm)
 
@@ -32,6 +36,8 @@ n = 25 trends (18 sustained, 7 spike)
 | naive | 0.52 (13/25) | 0.33–0.70 | 0.88 | 0.39 | 0.35 | 0.86 | [[7, 11], [1, 6]] |
 | logreg | 0.88 (22/25) | 0.70–0.96 | 0.86 | 1.00 | 1.00 | 0.57 | [[18, 0], [3, 4]] |
 
+Model vs "still rising", exact McNemar p = 0.02 (exploratory, not pre-registered).
+
 ## (d) Original 1-week rule (3x, pre-amendment)
 
 n = 23 trends (13 sustained, 10 spike)
@@ -41,6 +47,8 @@ n = 23 trends (13 sustained, 10 spike)
 | majority | 0.57 (13/23) | 0.37–0.74 | 0.57 | 1.00 | n/a | 0.00 | [[13, 0], [10, 0]] |
 | naive | 0.57 (13/23) | 0.37–0.74 | 0.64 | 0.54 | 0.50 | 0.60 | [[7, 6], [4, 6]] |
 | logreg | 0.65 (15/23) | 0.45–0.81 | 0.65 | 0.85 | 0.67 | 0.40 | [[11, 2], [6, 4]] |
+
+Model vs "still rising", exact McNemar p = 0.75 (exploratory, not pre-registered).
 
 ## Per-trend predictions, analysis (a)
 

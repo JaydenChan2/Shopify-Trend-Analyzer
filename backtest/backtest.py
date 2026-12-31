@@ -98,6 +98,20 @@ def wilson_ci(k, n, z=1.96):
     return (centre - half, centre + half)
 
 
+def mcnemar_p(actual, first, second):
+    """Exact two-sided McNemar test: do two models differ on the same trends?
+
+    Only trends where exactly one of them is right count. If the models were equally
+    good, each of those would be a coin flip. Exploratory: not in PREREGISTRATION.md.
+    """
+    pairs = list(zip(actual, first, second))
+    only_first = sum(a == f and a != s for a, f, s in pairs)
+    only_second = sum(a != f and a == s for a, f, s in pairs)
+    n = only_first + only_second
+    tail = sum(math.comb(n, k) for k in range(min(only_first, only_second) + 1)) / 2 ** n
+    return min(1.0, 2 * tail)
+
+
 def metrics(actual, predicted):
     actual, predicted = list(actual), list(predicted)
     n = len(actual)
@@ -158,7 +172,9 @@ def main():
         report += [f"## ({key}) {desc}", "",
                    f"n = {len(df)} trends ({counts.get('sustained', 0)} sustained, {counts.get('spike', 0)} spike)"
                    + ("  **— too small to interpret (amendment 2)**" if key == "b" else ""), "",
-                   metrics_table(results), ""]
+                   metrics_table(results), "",
+                   f"Model vs \"still rising\", exact McNemar p = {mcnemar_p(df['label'], preds['logreg'], preds['naive']):.2f} "
+                   "(exploratory, not pre-registered).", ""]
 
         out = df[["name", "onset_week", "label"]].copy()
         out.insert(0, "analysis", key)
@@ -176,7 +192,7 @@ def main():
     a = predictions[predictions.analysis == "a"]
     report += ["## Per-trend predictions, analysis (a)", "",
                df_to_markdown(a.drop(columns=["analysis"])), ""]
-    (RESULTS_DIR / "step_d_results.md").write_text("\n".join(report))
+    (RESULTS_DIR / "step_d_results.md").write_text("\n".join(report), encoding="utf-8")
     print("\n".join(report))
 
     export_model(primary_df)

@@ -26,6 +26,12 @@ class BacktestStatsTest < ActiveSupport::TestCase
     assert_equal 16, BacktestStats.n
   end
 
+  test "McNemar p-values match the backtest report" do
+    { a: 0.69, b: 0.50, c: 0.02, d: 0.75 }.each do |analysis, p|
+      assert_in_delta p, BacktestStats.mcnemar_p(analysis, :logreg, :naive), 0.005, analysis
+    end
+  end
+
   test "one decimal only when the value isn't whole" do
     assert_equal "66.7%", BacktestStats.format_percent(4, 6)
     assert_equal "50%", BacktestStats.format_percent(3, 6)
