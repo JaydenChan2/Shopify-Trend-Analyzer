@@ -17,9 +17,10 @@ class ShopifyClient
 
   # Only ACTIVE products: archived and draft ones aren't for sale.
   PRODUCTS_QUERY = <<~GRAPHQL.freeze
-    query Products($first: Int!) {
-      products(first: $first, sortKey: TITLE, query: "status:active") {
+    query Products($first: Int!, $after: String) {
+      products(first: $first, after: $after, sortKey: TITLE, query: "status:active") {
         nodes { id title productType tags status }
+        pageInfo { hasNextPage endCursor }
       }
     }
   GRAPHQL
@@ -43,11 +44,15 @@ class ShopifyClient
   # Products change rarely, and every dashboard view needs them: keep them this long.
   PRODUCTS_TTL = 5.minutes
 
+  # Products are read a page at a time, up to a limit: each new product type means
+  # Wikipedia lookups while someone waits for the dashboard.
+  PAGE_SIZE = 50
+  MAX_PRODUCTS = 250
+
   # [{ id:, title:, product_type:, tags: }, ...], cached for PRODUCTS_TTL per shop.
   # A failed fetch raises before anything is written, so errors are never cached.
-  # TODO(pagination): only the first 50 products for v0; follow pageInfo.endCursor for more.
-  def products(limit: 50)
-    @cache.fetch(["shopify-products-v1", @shop, limit], expires_in: PRODUCTS_TTL) { fetch_products(limit) }
+  def products(limit: MAX_PRODUCTS)
+    @cache.fetch(["shopify-products-v2", @shop, limit], expires_in: PRODUCTS_TTL) { fetch_products(limit) }
   end
 
   def access_token
@@ -60,16 +65,29 @@ class ShopifyClient
   private
 
   def fetch_products(limit)
+    nodes = []
+    cursor = nil
+    while nodes.size < limit
+      page = fetch_page([PAGE_SIZE, limit - nodes.size].min, cursor)
+      nodes.concat(page["nodes"])
+      break unless page.dig("pageInfo", "hasNextPage")
+
+      cursor = page.dig("pageInfo", "endCursor")
+    end
+    nodes.select { |node| node["status"] == "ACTIVE" }.map do |node| # belt and braces on top of the query filter
+      { id: node["id"], title: node["title"], product_type: node["productType"].to_s, tags: node["tags"] }
+    end
+  end
+
+  # One page of the products connection: { "nodes" => [...], "pageInfo" => {...} }.
+  def fetch_page(first, after)
     status, body = @http.call(URI("https://#{@shop}/admin/api/#{API_VERSION}/graphql.json"),
-                              { query: PRODUCTS_QUERY, variables: { first: limit } },
+                              { query: PRODUCTS_QUERY, variables: { first: first, after: after } },
                               { "X-Shopify-Access-Token" => access_token })
     raise Error, "Shopify GraphQL returned HTTP #{status}" unless status == "200"
     raise Error, "Shopify GraphQL error: #{body['errors'].map { |e| e['message'] }.join('; ')}" if body["errors"]
 
-    nodes = body.dig("data", "products", "nodes")
-    nodes.select { |node| node["status"] == "ACTIVE" }.map do |node| # belt and braces on top of the query filter
-      { id: node["id"], title: node["title"], product_type: node["productType"].to_s, tags: node["tags"] }
-    end
+    body.dig("data", "products")
   end
 
   def fetch_new_token

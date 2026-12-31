@@ -73,6 +73,37 @@ class ShopifyClientTest < ActiveSupport::TestCase
     assert_equal ["ACTIVE"], products.map { |p| p[:title] }
   end
 
+  # Serves `total` products, honouring first/after like Shopify's cursors.
+  class PagedHttp < FakeHttp
+    def initialize(total)
+      super()
+      @nodes = (1..total).map { |i| { "id" => i.to_s, "title" => "P#{i}", "productType" => "", "tags" => [], "status" => "ACTIVE" } }
+    end
+
+    def call(uri, body, headers)
+      return super if uri.path.end_with?("/oauth/access_token")
+
+      super
+      start = body[:variables][:after].to_i
+      page = @nodes[start, body[:variables][:first]]
+      info = { "hasNextPage" => start + page.size < @nodes.size, "endCursor" => (start + page.size).to_s }
+      ["200", { "data" => { "products" => { "nodes" => page, "pageInfo" => info } } }]
+    end
+  end
+
+  test "follows the cursor until every product is read" do
+    http = PagedHttp.new(120)
+    products = client(http).products
+    assert_equal (1..120).map { |i| "P#{i}" }, products.map { |p| p[:title] }
+    assert_equal [nil, "50", "100"], http.graphql_bodies.map { |b| b[:variables][:after] }
+  end
+
+  test "stops at the product limit on huge catalogs" do
+    http = PagedHttp.new(1_000)
+    assert_equal ShopifyClient::MAX_PRODUCTS, client(http).products.size
+    assert_equal 5, http.graphql_requests.size
+  end
+
   test "products are cached per shop for a few minutes, so dashboard views don't refetch" do
     http = FakeHttp.new
     shop = client(http)
