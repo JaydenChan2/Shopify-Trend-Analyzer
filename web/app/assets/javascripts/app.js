@@ -27,6 +27,7 @@
 
   // ---------- 2. Clicking a card opens its trend panel in a dialog ----------
   const dialog = $(".trend-dialog");
+  let trendRequest = null; // only the latest click may fill the panel
 
   async function openTrend(url) {
     if (!dialog || !dialog.showModal) {
@@ -35,13 +36,18 @@
     }
     const body = $(".dialog-body", dialog);
     body.innerHTML = '<p class="dialog-loading">Loading trend…</p>';
-    dialog.showModal();
+    trendRequest?.abort();
+    const request = trendRequest = new AbortController();
+    if (!dialog.open) dialog.showModal();
     body.focus(); // start at the panel, not on the close button
     try {
-      const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
-      if (!response.ok) throw new Error(String(response.status));
-      body.innerHTML = await response.text(); // our own server-rendered partial
+      const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" }, signal: request.signal });
+      const html = await response.text(); // our own server-rendered partial
+      // An error from /trend explains itself (no such article, too many charts, Wikipedia down).
+      if (!response.ok && !html.includes('class="error-panel"')) throw new Error(String(response.status));
+      body.innerHTML = html;
     } catch (error) {
+      if (request.signal.aborted) return; // closed, or another card was opened
       body.innerHTML = '<p class="dialog-loading">Couldn’t load this trend. Try again in a moment.</p>';
     }
   }
@@ -51,6 +57,7 @@
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close();
     });
+    dialog.addEventListener("close", () => trendRequest?.abort());
   }
 
   document.addEventListener("click", (event) => {
