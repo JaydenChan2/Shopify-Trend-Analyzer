@@ -1,5 +1,7 @@
 # Spike or Stay
 
+[![CI](https://github.com/JaydenChan2/Shopify-Trend-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/JaydenChan2/Shopify-Trend-Analyzer/actions/workflows/ci.yml)
+
 **Given an abrupt surge in public interest, will it last?**
 
 A Shopify app (v0) that watches Wikipedia pageviews for a store's products and,
@@ -78,8 +80,8 @@ pytest && python backtest.py      # rules + no-lookahead tests, then LOO-CV -> r
 cd ../web                         # Ruby 3.4, Rails 8.1
 bundle install && bin/rails db:prepare
 bin/rails server                  # http://localhost:3000
-bin/rails test                    # 194 tests, incl. Python<->Ruby parity and no-lookahead
-node script/check_layout.mjs      # headless Chrome: no overflow at 320-414px, no console/CSP errors
+bin/rails test                    # incl. Python<->Ruby parity and no-lookahead
+node script/check_layout.mjs      # headless Chrome (Node 22+): no overflow at 320-414px, no console/CSP errors
 ```
 
 Without Shopify credentials it runs on sample products. To use a dev store, create
@@ -91,6 +93,9 @@ credentials grant; the token is cached and refreshed before it expires).
 `WIKI_CONTACT`; the secret key is generated). `DEMO_MODE=true` keeps each visitor's
 mapping fixes in their own session. The cache warms on boot, and a GitHub Actions
 keep-alive (`.github/workflows/keep-alive.yml`) stops the free instance sleeping.
+
+**CI:** GitHub Actions runs both test suites on every push and scans the code and
+gems for known security holes.
 
 **Stack:** Rails 8 with SQLite, server-rendered SVG charts, one small plain-JS file,
 no front-end build, and a strict Content-Security-Policy. The backtest uses Python

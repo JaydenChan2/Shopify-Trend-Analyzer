@@ -1,0 +1,61 @@
+# Every push and pull request: the Rails tests, the backtest's tests, and a security
+# scan of the code and its gems.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    env:
+      RAILS_ENV: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1 # version from web/.ruby-version
+        with:
+          working-directory: web
+          bundler-cache: true
+      - run: bin/rails db:test:prepare
+      - run: bin/rails test
+      - run: bin/rails db:seed:replant
+
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backtest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backtest/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: web
+      - run: gem install brakeman bundler-audit --no-document
+      - run: brakeman --quiet --no-pager web
+      - run: bundler-audit check --update web
