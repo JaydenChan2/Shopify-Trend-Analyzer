@@ -124,6 +124,31 @@ class ShopifyClientTest < ActiveSupport::TestCase
     assert_equal 1, working.graphql_requests.size
   end
 
+  test "a revoked token is replaced once, then the request goes through" do
+    http = FakeHttp.new
+    cache = ActiveSupport::Cache::MemoryStore.new
+    client(http, cache: cache).access_token # cached, then revoked by Shopify
+    http.define_singleton_method(:call) do |uri, body, headers|
+      reply = super(uri, body, headers)
+      graphql_requests.size == 1 && !uri.path.end_with?("/oauth/access_token") ? ["401", nil] : reply
+    end
+    assert_equal [], client(http, cache: cache).products
+    assert_equal 2, http.token_requests.size
+    assert_equal 2, http.graphql_requests.size
+  end
+
+  test "a token Shopify keeps refusing is an error, not a loop" do
+    http = FakeHttp.new(graphql_response: ["401", nil])
+    error = assert_raises(ShopifyClient::Error) { client(http).products }
+    assert_match "HTTP 401", error.message
+    assert_equal 2, http.graphql_requests.size
+  end
+
+  test "a reply that isn't JSON is a clear error" do
+    error = assert_raises(ShopifyClient::Error) { client(FakeHttp.new(graphql_response: ["200", nil])).products }
+    assert_match "isn't JSON", error.message
+  end
+
   test "GraphQL errors raise" do
     http = FakeHttp.new(graphql_response: ["200", { "errors" => [{ "message" => "Access denied for products field." }] }])
     error = assert_raises(ShopifyClient::Error) { client(http).products }

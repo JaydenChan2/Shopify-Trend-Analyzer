@@ -81,13 +81,21 @@ class ShopifyClient
 
   # One page of the products connection: { "nodes" => [...], "pageInfo" => {...} }.
   def fetch_page(first, after)
-    status, body = @http.call(URI("https://#{@shop}/admin/api/#{API_VERSION}/graphql.json"),
-                              { query: PRODUCTS_QUERY, variables: { first: first, after: after } },
-                              { "X-Shopify-Access-Token" => access_token })
+    status, body = graphql(PRODUCTS_QUERY, { first: first, after: after })
+    if status == "401" # the cached token was revoked early (app reinstalled, secret rotated)
+      @cache.delete(token_cache_key)
+      status, body = graphql(PRODUCTS_QUERY, { first: first, after: after })
+    end
     raise Error, "Shopify GraphQL returned HTTP #{status}" unless status == "200"
+    raise Error, "Shopify sent a reply that isn't JSON" unless body.is_a?(Hash)
     raise Error, "Shopify GraphQL error: #{body['errors'].map { |e| e['message'] }.join('; ')}" if body["errors"]
 
     body.dig("data", "products")
+  end
+
+  def graphql(query, variables)
+    @http.call(URI("https://#{@shop}/admin/api/#{API_VERSION}/graphql.json"),
+               { query: query, variables: variables }, { "X-Shopify-Access-Token" => access_token })
   end
 
   def fetch_new_token
