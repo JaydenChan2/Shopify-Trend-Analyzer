@@ -17,6 +17,7 @@ with a confidence and the reasons behind the call.
 - **Dashboard:** one card per product, with a label, a 26-week sparkline and a
   plain-English reason. Click a card for two years of weekly views, the onset, the
   six weeks the model read, and each feature's push toward *spike* or *sustained*.
+  The whole table downloads as a CSV.
 - **Discover:** the **top 5 rising products** on Wikipedia, store or not. It takes
   four weeks of the most-read articles, keeps the products (via Wikidata's type
   graph), ranks them by momentum (last week vs the 8 before) and runs the same checks.

@@ -7,13 +7,16 @@ class TrendsController < ApplicationController
   rate_limit to: 60, within: 1.minute, only: :show, store: RATE_LIMIT_STORE,
              with: -> { trend_error(:too_many_requests, "Slow down a little", "Too many charts in a minute. Try again shortly.") }
 
-  rate_limit(**FRAGMENT_LIMIT, only: %i[index cards], if: -> { action_name == "cards" || params[:inline].present? })
+  rate_limit(**FRAGMENT_LIMIT, only: %i[index cards], if: -> { action_name == "cards" || params[:inline].present? || request.format.csv? })
 
   # GET /dashboard              -> page shell; app.js then loads the cards from /dashboard/cards
   # GET /dashboard?inline=1     -> the whole page with cards (no-JS fallback)
+  # GET /dashboard.csv          -> the same rows as a spreadsheet (takes ?as_of too)
   # GET /dashboard?as_of=DATE   -> replay: what the app would have said on DATE (no data after it is used)
   def index
     load_as_of
+    return send_csv if request.format.csv?
+
     if params[:inline].present?
       load_rows
     else
@@ -58,6 +61,15 @@ class TrendsController < ApplicationController
   def load_as_of
     @as_of, @as_of_error = parse_as_of(params[:as_of])
     @replay = params[:as_of].present? && @as_of_error.nil?
+  end
+
+  def send_csv
+    load_rows
+    problem = @fatal_error || @source.error
+    return render plain: problem, status: :bad_gateway if problem
+
+    # Excel needs the byte-order mark to read UTF-8 (the labels have dashes).
+    send_data "\uFEFF" + DashboardCsv.generate(@rows), type: "text/csv; charset=utf-8", filename: "spike-or-stay-#{@as_of.iso8601}.csv"
   end
 
   def load_rows

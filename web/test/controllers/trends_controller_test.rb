@@ -196,6 +196,16 @@ class TrendsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".product-card .label", text: "Error", minimum: 1
   end
 
+  test "the dashboard downloads as CSV, for the replay date too" do
+    get dashboard_cards_path(as_of: "2017-06-12")
+    assert_select "a.csv-link[href=?]", "/dashboard.csv?as_of=2017-06-12"
+
+    get dashboard_path(format: :csv, as_of: "2017-06-12")
+    assert_equal "text/csv; charset=utf-8", response.headers["Content-Type"]
+    assert_match "spike-or-stay-2017-06-12.csv", response.headers["Content-Disposition"]
+    assert_equal DemoProducts::ALL.size, CSV.parse(response.body, headers: true).size
+  end
+
   # ---------- nothing surging ----------
 
   test "no surges: a callout links to the two replays instead of a bare 0 tile" do

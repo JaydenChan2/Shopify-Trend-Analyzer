@@ -281,6 +281,7 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--raised); b
 .section-title { font-size: 22px; letter-spacing: -0.03em; margin: 0; }
 .section-title span { color: var(--subtle); font-size: 14px; font-weight: 400; letter-spacing: -0.01em; margin-left: 6px; }
 .filter-status { margin: 0; color: var(--muted); font-size: 14px; }
+.csv-link { font-size: 14px; }
 .link-button { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 .filter-empty { color: var(--muted); text-align: center; padding: 40px 0; }
 
@@ -468,7 +469,7 @@ form { margin: 0; }
   .nav-links { display: none; }
   .menu-toggle { display: inline-grid; }
   /* Touch screens: links and controls at least 44px tall, by padding, not font size */
-  .card-open, .chart-numbers summary, details.fix summary, details.group summary, .steady-list a, .mapping a, .footer-col a, .banner a, .link-button, .data-table a { display: inline-flex; align-items: center; min-height: 44px; }
+  .card-open, .csv-link, .chart-numbers summary, details.fix summary, details.group summary, .steady-list a, .mapping a, .footer-col a, .banner a, .link-button, .data-table a { display: inline-flex; align-items: center; min-height: 44px; }
   .theme-toggle, .icon-link { width: 44px; height: 44px; }
   .btn, .btn-sm { min-height: 44px; }
   .two-col { grid-template-columns: 1fr; gap: 28px; }

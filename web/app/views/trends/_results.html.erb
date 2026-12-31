@@ -36,6 +36,7 @@
   <section>
     <div class="section-head">
       <h2 class="section-title">All products <span>Click a card to see its chart.</span></h2>
+      <%= link_to "Download CSV", dashboard_path(format: :csv, as_of: (@replay ? params[:as_of] : nil)), class: "csv-link", download: true %>
       <p class="filter-status" hidden>Showing <strong data-filter-name></strong> · <button type="button" class="link-button" data-filter-clear>Show all</button></p>
     </div>
     <div class="product-grid">
