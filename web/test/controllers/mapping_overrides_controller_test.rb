@@ -2,6 +2,7 @@ require "test_helper"
 
 class MappingOverridesControllerTest < ActionDispatch::IntegrationTest
   setup do
+    ApplicationController::RATE_LIMIT_STORE.clear
     MappingOverridesController.wikipedia_client = FakeWikipedia.new(resolve: {
       "Weighted blanket" => { title: "Weighted blanket", redirected_from: nil },
       "Air fryer" => { title: "Convection oven", redirected_from: "Air fryer" }
@@ -130,6 +131,19 @@ class MappingOverridesControllerTest < ActionDispatch::IntegrationTest
     delete mapping_overrides_path, params: { term: "matcha" }
     entry = OverrideSet.new(session: session).lookup("matcha")
     assert_equal ["Matcha", :shared], [entry.article, entry.scope]
+  end
+
+  test "demo mode: the longest terms and titles still fit in the session cookie" do
+    ENV["DEMO_MODE"] = "true"
+    long = "é" * 120 # 240 bytes
+    MappingOverridesController.wikipedia_client = Class.new(FakeWikipedia) do
+      def resolve_title(title) = { title: title, redirected_from: title.reverse }
+    end.new
+    15.times { |i| post mapping_overrides_path, params: { term: "#{i} #{long}", article: "#{i} #{long}" } }
+    assert_match "now maps to", flash[:notice]
+
+    post mapping_overrides_path, params: { term: "x" * 6000, ignored: "1" }
+    assert_match "too long", flash[:alert]
   end
 
   test "demo mode ignores OVERRIDES_PASSWORD: nothing shared can be changed anyway" do

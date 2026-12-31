@@ -26,6 +26,7 @@ class MappingOverridesController < ApplicationController
   def create
     term = params[:term].to_s.strip
     return back_to_table(alert: "Missing search term.") if term.blank?
+    return back_to_table(alert: "That search term is too long.") if term.bytesize > OverrideSet::MAX_TERM_BYTES
 
     if params[:ignored].present?
       save(term, ignored: true)

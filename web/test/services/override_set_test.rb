@@ -27,6 +27,14 @@ class OverrideSetTest < ActiveSupport::TestCase
     assert session[OverrideSet::SESSION_KEY].key?("term #{OverrideSet::MAX_SESSION_ENTRIES + 4}"), "newest kept"
   end
 
+  test "long titles count too: the session layer is also capped by size" do
+    session = {}
+    set = OverrideSet.new(session: session)
+    20.times { |i| set.save_for_visitor("term #{i}", article: "#{i} #{'x' * 200}") }
+    assert_operator session[OverrideSet::SESSION_KEY].to_json.bytesize, :<=, OverrideSet::MAX_SESSION_BYTES
+    assert session[OverrideSet::SESSION_KEY].key?("term 19"), "newest kept"
+  end
+
   test "the fingerprint changes when shared or visitor overrides change" do
     session = {}
     set = OverrideSet.new(session: session)

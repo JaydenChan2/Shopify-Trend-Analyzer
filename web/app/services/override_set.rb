@@ -8,7 +8,11 @@
 # shared override for this visitor ("removed": back to automatic search).
 class OverrideSet
   SESSION_KEY = "demo_overrides"
-  MAX_SESSION_ENTRIES = 30 # the session cookie holds ~4 KB
+  # The session cookie holds 4 KB once encrypted, shared with the flash message, so a
+  # visitor's changes are capped by count and by size. The oldest go first.
+  MAX_SESSION_ENTRIES = 30
+  MAX_SESSION_BYTES = 1_200
+  MAX_TERM_BYTES = 255 # Shopify's own limit for a product type or title
 
   # scope: :shared or :session. id: the MappingOverride id (shared only).
   Entry = Struct.new(:term_key, :article, :ignored, :scope, :id, keyword_init: true)
@@ -78,8 +82,8 @@ class OverrideSet
 
   def write(term, value)
     key = self.class.normalize(term)
-    entries = session_entries.except(key)
-    entries.shift while entries.size >= MAX_SESSION_ENTRIES # drop the oldest
-    @session[SESSION_KEY] = entries.merge(key => value)
+    entries = session_entries.except(key).merge(key => value)
+    entries.shift while entries.size > 1 && (entries.size > MAX_SESSION_ENTRIES || entries.to_json.bytesize > MAX_SESSION_BYTES)
+    @session[SESSION_KEY] = entries
   end
 end
