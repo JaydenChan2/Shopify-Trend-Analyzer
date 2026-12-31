@@ -107,10 +107,11 @@ with pandas and scikit-learn.
 - **Mapping and Discover are heuristics:** a product can match the wrong article,
   and Wikidata's types let some oddities through (news-driven items like the
   Pope's ring have ranked in Discover).
-- **Seasonality:** half the primary onsets fall in November or December.
+- **Seasonality:** half the primary onsets fall in November or December. A card says
+  when a surge is about as high as the same weeks last year, but the model doesn't use it.
 
 ## Next steps
 
-Tie labels to sales via order webhooks, add a seasonality signal, collect more
+Tie labels to sales via order webhooks, test a seasonality feature in the model, collect more
 labelled trends (the main thing the accuracy estimate needs), backtest the slow
 growth note, and embed the app in Shopify admin.

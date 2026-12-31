@@ -107,6 +107,20 @@ class LiveLabelTest < ActiveSupport::TestCase
     end
   end
 
+  test "a surge that also happened this time last year says it may be seasonal" do
+    year = [1000] * 40 + [6000] * 8 + [1000] * 4
+    { 41 => "Possible surge", 43 => "too early", 47 => "Likely" }.each do |week, label|
+      result = LiveLabel.call(weeks(year + year.first(week)), as_of: as_of_after(52 + week))
+      assert_match label, result.label
+      assert_match "may be seasonal", result.reason
+    end
+  end
+
+  test "a first-time surge isn't called seasonal" do
+    values = [1000] * 92 + [6000] * 7
+    refute_match "seasonal", LiveLabel.call(weeks(values), as_of: as_of_after(values.size)).reason
+  end
+
   # The key no-lookahead guarantee for ?as_of=.
   test "data after as_of cannot change the label" do
     history = BASE + [5000, 6000, 7000, 7500, 7000, 6800, 6500]

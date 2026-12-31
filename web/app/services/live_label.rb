@@ -19,6 +19,10 @@ class LiveLabel
   GROWTH_WEEKS = 13
   SLOW_GROWTH = 1.5
 
+  # A surge no bigger than this x the same weeks last year gets a "may be seasonal" note.
+  # Also description only. All 7 backtest surges with views a year earlier were 3.5x or more.
+  SEASONAL_RATIO = 1.5
+
   Result = Struct.new(:label, :confidence, :reason, :onset_week, keyword_init: true)
 
   # Latest Sunday that's at least DATA_LAG_DAYS before as_of.
@@ -81,20 +85,20 @@ class LiveLabel
     sustained = p >= 0.5
     Result.new(label: sustained ? "Likely sustained" : "Likely spike",
                confidence: sustained ? p : 1 - p,
-               reason: scored_reason(onset, features),
+               reason: scored_reason(onset, features) + seasonal_note(onset),
                onset_week: @mondays[onset])
   end
 
   def too_early(onset, weeks_since)
     Result.new(label: "Surge detected – too early to tell", onset_week: @mondays[onset],
                reason: "#{level_phrase(onset, @values[onset..].max)}; " \
-                       "#{weeks_since} of #{TrendMath::EARLY_WEEKS} weeks of data needed for a call.".upcase_first)
+                       "#{weeks_since} of #{TrendMath::EARLY_WEEKS} weeks of data needed for a call.".upcase_first + seasonal_note(onset))
   end
 
   def possible_surge(onset)
     Result.new(label: "Possible surge (unconfirmed)", onset_week: @mondays[onset],
                reason: "#{level_phrase(onset, @values[onset])} last week; " \
-                       "needs a second week above the bar to confirm.".upcase_first)
+                       "needs a second week above the bar to confirm.".upcase_first + seasonal_note(onset))
   end
 
   def no_surge(reason)
@@ -142,6 +146,17 @@ class LiveLabel
     parts << "sharper early peak than typical trends" if f["peak_sharpness"] > model.average("peak_sharpness")
     parts << "jumpy week to week" if f["volatility"] > model.average("volatility")
     parts.join(", ").upcase_first + "."
+  end
+
+  # Compares the weeks since the onset (six at most) with the same weeks a year earlier.
+  def seasonal_note(onset)
+    return "" if onset < 52
+
+    now = @values[onset, TrendMath::EARLY_WEEKS]
+    last_year = TrendMath.mean(@values[onset - 52, now.length])
+    return "" if last_year < TrendMath.rules["min_weekly_views"] || TrendMath.mean(now) > SEASONAL_RATIO * last_year
+
+    " It was about as high at this time last year, so this may be seasonal."
   end
 
   # "Interest 3.4x its usual level" or, for brand-new articles, "New article at ~5,000 views/week".
